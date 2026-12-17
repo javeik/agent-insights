@@ -300,13 +300,6 @@
 	}
 }
 
-.view-switch button[aria-pressed='true'] {
-	background: var(--accent);
-	border-color: var(--accent);
-	color: var(--bg);
-	font-weight: 600;
-}
-
 .mindmap-panel {
 	display: flex;
 	flex-direction: column;
@@ -501,6 +494,12 @@
 	font-weight: 600;
 }
 
+.mm-stat.warn,
+.badge.warn {
+	color: var(--warn-text);
+	border-color: var(--warn-text);
+}
+
 .mm-stat.alert {
 	color: var(--fail);
 	border-color: var(--fail);
@@ -577,6 +576,3 @@
 	}
 }
 
-.details-action {
-	margin: 0.15rem 0 0.75rem;
-}

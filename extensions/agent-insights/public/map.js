@@ -1,4 +1,5 @@
 import { bindRefresh, connect, createDetailsPanel, element, pluralize, preserveFocus, svgElement, truncate } from './shared.js';
+import { createSkillHealthView, HEALTH_LABELS, healthBadge } from './skillHealth.js';
 
 const EDGE_KINDS = {
 	declares: 'Declared subagent (agents:)',
@@ -15,8 +16,16 @@ const COLUMN_GAP = 260;
 const TOP = 16;
 const MAX_LABEL = 27;
 
-const state = { data: undefined, selectedId: undefined, filter: '' };
+const HEALTH_DOT_RADIUS = 4;
+
+const state = { data: undefined, selectedId: undefined, filter: '', view: 'map' };
 const ui = {
+	main: document.getElementById('map-main'),
+	viewMap: document.getElementById('view-map'),
+	viewHealth: document.getElementById('view-health'),
+	sidebar: document.querySelector('.sidebar'),
+	graphPanel: document.querySelector('.graph-panel'),
+	healthPanel: document.getElementById('health-panel'),
 	source: document.getElementById('source'),
 	status: document.getElementById('status'),
 	rescan: document.getElementById('rescan'),
@@ -34,6 +43,10 @@ const details = createDetailsPanel({
 	closeButton: document.getElementById('details-close'),
 	emptyText: 'Select an agent or skill.',
 	onClose: () => {
+		if (state.view === 'health') {
+			healthView.clearSelection();
+			return;
+		}
 		state.selectedId = undefined;
 		preserveFocus(() => {
 			renderLists();
@@ -41,6 +54,25 @@ const details = createDetailsPanel({
 		});
 	},
 });
+const healthView = createSkillHealthView({
+	details,
+	elements: {
+		summary: document.getElementById('health-summary'),
+		analyse: document.getElementById('health-analyse'),
+		progress: document.getElementById('health-progress'),
+		progressBar: document.getElementById('health-progress-bar'),
+		progressText: document.getElementById('health-progress-text'),
+		tabs: document.getElementById('health-tabs'),
+		panel: document.getElementById('health-tabpanel'),
+	},
+	onShowOnMap: (name) => {
+		setView('map');
+		select(`skill:${name}`, { reveal: true });
+	},
+});
+
+ui.viewMap.addEventListener('click', () => setView('map'));
+ui.viewHealth.addEventListener('click', () => setView('health'));
 
 renderLegend();
 ui.filter.addEventListener('input', () => {
@@ -63,7 +95,25 @@ connect({
 		render();
 	},
 	onSelect(message) {
+		setView('map');
 		select(message.nodeId, { reveal: true, focus: false });
+	},
+	onMessage(message) {
+		if (message.type === 'skills-progress') {
+			healthView.setProgress(message);
+		} else if (message.type === 'skills') {
+			healthView.setPayload(message.data);
+			if (state.data && state.view === 'map') {
+				preserveFocus(() => {
+					renderLists();
+					renderGraph();
+					renderDetails();
+				});
+			}
+		} else if (message.type === 'select-skill') {
+			setView('health');
+			healthView.selectSkill(message.name);
+		}
 	},
 	onConnectionChange(connected, reason) {
 		if (!connected && reason) {
@@ -71,6 +121,34 @@ connect({
 		}
 	},
 });
+
+function setView(view) {
+	if (view === state.view) {
+		return;
+	}
+	state.view = view;
+	const isHealth = view === 'health';
+	ui.viewMap.setAttribute('aria-pressed', String(!isHealth));
+	ui.viewHealth.setAttribute('aria-pressed', String(isHealth));
+	ui.main.classList.toggle('health-mode', isHealth);
+	ui.sidebar.hidden = isHealth;
+	ui.graphPanel.hidden = isHealth;
+	ui.healthPanel.hidden = !isHealth;
+	if (isHealth) {
+		healthView.activate();
+		healthView.renderDetails();
+	} else if (state.data) {
+		preserveFocus(() => {
+			renderLists();
+			renderGraph();
+			renderDetails();
+		});
+	}
+}
+
+function skillHealth(node) {
+	return node.kind === 'skill' ? healthView.healthOf(node.slug) : undefined;
+}
 
 function render() {
 	const { data } = state;
@@ -80,7 +158,9 @@ function render() {
 	preserveFocus(() => {
 		renderLists();
 		renderGraph();
-		renderDetails();
+		if (state.view === 'map') {
+			renderDetails();
+		}
 	});
 	ui.warnings.replaceChildren(...data.warnings.map((warning) => element('li', { text: warning })));
 }
@@ -90,10 +170,11 @@ function select(nodeId, { reveal = false, focus = true } = {}) {
 		return;
 	}
 	state.selectedId = nodeId;
+	const returnKey = document.activeElement?.dataset?.key;
 	preserveFocus(() => {
 		renderLists();
 		renderGraph();
-		renderDetails({ focus });
+		renderDetails({ focus, returnKey });
 	});
 	if (reveal) {
 		ui.graph.querySelector(`[data-id="${CSS.escape(nodeId)}"]`)?.scrollIntoView({ block: 'center', inline: 'center' });
@@ -115,6 +196,9 @@ function renderLegend() {
 			]),
 		),
 		element('li', {}, [element('span', { class: 'badge mandatory', text: 'mandatory' }), 'Marked MANDATORY in its description']),
+		...Object.entries(HEALTH_LABELS).map(([health, label]) =>
+			element('li', { class: 'health-legend', title: 'Shown after the Skill health tab has run' }, [element('span', { class: `legend-dot health-${health}`, 'aria-hidden': 'true' }), `Skill: ${label.toLowerCase()}`]),
+		),
 	);
 }
 
@@ -125,7 +209,7 @@ function renderLists() {
 	const matches = (node) =>
 		!state.filter || node.name.toLowerCase().includes(state.filter) || node.description.toLowerCase().includes(state.filter);
 	ui.agentList.replaceChildren(...state.data.agents.filter(matches).map((agent) => listItem(agent, agentBadges(agent))));
-	ui.skillList.replaceChildren(...state.data.skills.filter(matches).map((skill) => listItem(skill, [])));
+	ui.skillList.replaceChildren(...state.data.skills.filter(matches).map((skill) => listItem(skill, skillBadges(skill))));
 	document.getElementById('agents-heading').textContent = `Agents (${state.data.agents.length})`;
 	document.getElementById('skills-heading').textContent = `Skills (${state.data.skills.length})`;
 }
@@ -138,6 +222,11 @@ function listItem(node, badges) {
 			[element('span', { text: node.name }), badges.length ? element('span', {}, badges) : undefined],
 		),
 	]);
+}
+
+function skillBadges(skill) {
+	const health = skillHealth(skill);
+	return health && health.health !== 'hit' ? [healthBadge(health.health)] : [];
 }
 
 function agentBadges(agent) {
@@ -210,9 +299,11 @@ function renderGraph() {
 	});
 	const nodes = [...data.agents, ...data.skills].map((node) => {
 		const position = positions.get(node.id);
+		const health = skillHealth(node);
 		const classes = [
 			'node',
 			`node-${node.kind}`,
+			health ? `health-${health.health}` : '',
 			node.mandatory ? 'mandatory' : '',
 			node.id === state.selectedId ? 'selected' : '',
 			state.selectedId && !connected.has(node.id) ? 'dim' : '',
@@ -223,7 +314,8 @@ function renderGraph() {
 			[
 				svgElement('rect', { width: NODE_WIDTH, height: NODE_HEIGHT, rx: 6 }),
 				svgElement('text', { x: 10, y: 17, text: truncate(node.name, MAX_LABEL) }),
-				svgElement('title', { text: node.description ? `${node.name}: ${node.description}` : node.name }),
+				health ? svgElement('circle', { class: 'health-dot', cx: NODE_WIDTH - 12, cy: NODE_HEIGHT / 2, r: HEALTH_DOT_RADIUS }) : undefined,
+				svgElement('title', { text: [node.description ? `${node.name}: ${node.description}` : node.name, health ? `Health: ${HEALTH_LABELS[health.health]}, ${pluralize(health.uses.sessions, 'session')}` : ''].filter(Boolean).join('\n') }),
 			],
 		);
 	});
@@ -255,7 +347,7 @@ function edgePath(from, to, agentX, skillX) {
 	return `M${startX},${fromY} C${middle},${fromY} ${middle},${toY} ${to.x},${toY}`;
 }
 
-function renderDetails({ focus = false } = {}) {
+function renderDetails({ focus = false, returnKey } = {}) {
 	const node = state.selectedId && findNode(state.selectedId);
 	if (!node) {
 		details.clear();
@@ -286,10 +378,32 @@ function renderDetails({ focus = false } = {}) {
 			facts.flatMap(([term, value]) => [element('dt', { text: term }), element('dd', { text: value })]),
 		),
 		node.kind === 'agent' ? toolChips(node.tools) : undefined,
+		skillHealthSection(node),
 		linkSection('Links to', outgoing, 'to'),
 		linkSection('Linked from', incoming, 'from'),
 	];
-	details.show(sections, { focus });
+	details.show(sections, { focus, returnKey });
+}
+
+function skillHealthSection(node) {
+	const health = skillHealth(node);
+	if (!health) {
+		return undefined;
+	}
+	return element('section', {}, [
+		element('h3', { text: 'Skill health' }),
+		element('p', {}, [healthBadge(health.health), ` ${pluralize(health.uses.sessions, 'session')} in the analysed period`]),
+		element('button', {
+			type: 'button',
+			class: 'details-action',
+			dataset: { key: `open-health:${node.slug}` },
+			text: 'Open in Skill health',
+			onclick: () => {
+				setView('health');
+				healthView.selectSkill(node.slug);
+			},
+		}),
+	]);
 }
 
 function toolChips(tools) {

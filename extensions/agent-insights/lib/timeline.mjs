@@ -173,7 +173,13 @@ export function applyEvent(timeline, event) {
 		}
 		case 'skill.invoked':
 			ensureLane(timeline, laneId, time);
-			timeline.skills.push({ laneId, name: data.name ?? 'skill', time, trigger: preview(triggerText(data.trigger), SHORT_TEXT_LENGTH) || undefined });
+			timeline.skills.push({
+				laneId,
+				name: data.name ?? 'skill',
+				folder: /\.github\/skills\/([a-z0-9][a-z0-9-]*)\//.exec(String(data.path ?? ''))?.[1],
+				time,
+				trigger: preview(triggerText(data.trigger), SHORT_TEXT_LENGTH) || undefined,
+			});
 			return true;
 		case 'permission.requested':
 			timeline.permissions.set(data.requestId, {

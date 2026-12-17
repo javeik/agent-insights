@@ -471,18 +471,19 @@ function renderLog(data, calls) {
 
 function renderDetails(data, calls) {
 	const focus = state.focusDetails;
+	const returnKey = state.returnKey;
 	state.focusDetails = false;
 	if (state.selected?.type === 'category') {
 		const group = groupByAccess(calls).find((candidate) => candidate.category === state.selected.id);
 		if (group) {
-			details.show(categoryDetails(group), { focus });
+			details.show(categoryDetails(group), { focus, returnKey });
 			return;
 		}
 	}
 	if (state.selected?.type === 'call') {
 		const call = data.calls.find((candidate) => candidate.id === state.selected.id);
 		if (call) {
-			details.show(callDetails(data, call), { focus });
+			details.show(callDetails(data, call), { focus, returnKey });
 			return;
 		}
 	}
@@ -560,6 +561,7 @@ function callDetails(data, call) {
 function select(selection) {
 	state.selected = selection;
 	state.focusDetails = true;
+	state.returnKey = document.activeElement?.dataset?.key;
 	render();
 }
 

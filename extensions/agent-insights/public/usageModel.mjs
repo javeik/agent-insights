@@ -332,6 +332,9 @@ const SECRET_NAME = String.raw`[A-Za-z0-9_.-]*?(?:authorization|api[_-]?key|apik
 const SECRET_PATTERNS = [
 	[/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|npm_[A-Za-z0-9]{30,})\b/g, MASK],
 	[/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, MASK],
+	[/\b[sr]k_(?:live|test)_[A-Za-z0-9]{10,}\b/g, MASK],
+	[/(hooks\.slack\.com\/services\/)[A-Za-z0-9/]+/g, `$1${MASK}`],
+	[/\b((?:my |the )?(?:password|passphrase|passcode|pin|token|secret|api key)\s+(?:is|was)\s+)["']?[^\s"',.;]+/gi, `$1${MASK}`],
 	[/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, MASK],
 	// scheme://user:password@host and scheme://token@host
 	[/(\b[a-z][a-z0-9+.-]*:\/\/)[^/\s@"'\\]+@/gi, `$1${MASK}@`],

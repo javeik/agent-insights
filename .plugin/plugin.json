@@ -1,6 +1,6 @@
 {
 	"name": "agent-insights",
-	"version": "0.4.0",
-	"description": "Canvases that map a repository's custom agents and skills, show a live per-agent timeline, and break down tool access, tokens and models for the current session.",
+	"version": "0.5.0",
+	"description": "Canvases that map a repository's custom agents and skills with how well the skills are used, show a live per-agent timeline, and break down tool access, tokens and models.",
 	"extensions": "extensions/"
 }

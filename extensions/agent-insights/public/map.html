@@ -5,17 +5,22 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Agent map</title>
 		<link rel="stylesheet" href="/assets/common.css" />
+		<link rel="stylesheet" href="/assets/skillHealth.css" />
 		<script type="module" src="/assets/map.js"></script>
 	</head>
 	<body>
 		<header class="toolbar">
 			<h1>Agent map</h1>
+			<div class="segmented view-switch" role="group" aria-label="View">
+				<button id="view-map" type="button" aria-pressed="true">Map</button>
+				<button id="view-health" type="button" aria-pressed="false">Skill health</button>
+			</div>
 			<p id="source" class="muted source"></p>
 			<span class="spacer"></span>
 			<p id="status" class="muted" role="status" aria-live="polite"></p>
 			<button id="rescan" type="button">Rescan</button>
 		</header>
-		<main class="layout map-layout">
+		<main id="map-main" class="layout map-layout">
 			<nav class="sidebar" aria-label="Agents and skills">
 				<label for="filter">Filter</label>
 				<input id="filter" type="search" autocomplete="off" />
@@ -33,6 +38,19 @@
 					</svg>
 				</div>
 				<ul id="warnings" class="warnings plain-list" aria-label="Warnings"></ul>
+			</section>
+			<section id="health-panel" class="health-panel" aria-labelledby="health-heading" hidden>
+				<div class="health-head">
+					<h2 id="health-heading">Skill health</h2>
+					<p id="health-summary" class="muted" role="status" aria-live="polite"></p>
+					<button id="health-analyse" type="button">Re-analyse</button>
+				</div>
+				<div id="health-progress" class="health-progress" hidden>
+					<progress id="health-progress-bar" max="1" value="0" aria-label="Analysing sessions"></progress>
+					<span id="health-progress-text" class="muted"></span>
+				</div>
+				<div id="health-tabs" class="health-tabs" role="tablist" aria-label="Skill health views"></div>
+				<div id="health-tabpanel" class="health-tabpanel" role="tabpanel" tabindex="0"></div>
 			</section>
 			<aside id="details-panel" class="details details-panel" aria-labelledby="details-heading" data-empty>
 				<div class="details-head">

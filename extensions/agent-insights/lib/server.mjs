@@ -17,9 +17,13 @@ const ASSET_TYPES = new Map([
 	['mindMap.js', JAVASCRIPT],
 	['usage.js', JAVASCRIPT],
 	['usageModel.mjs', JAVASCRIPT],
+	['skillHealth.js', JAVASCRIPT],
+	['skillHealth.css', CSS],
 ]);
 const PAGES = { map: 'map.html', timeline: 'timeline.html', usage: 'usage.html' };
-const ROUTE = /^\/i\/([a-f0-9]{32})\/(|data|stream|refresh)$/;
+const ROUTE = /^\/i\/([a-f0-9]{32})\/([a-z-]*)$/;
+const MAX_BODY_BYTES = 4096;
+const RESERVED_ENDPOINTS = new Set(['', 'data', 'stream', 'refresh']);
 const HEARTBEAT_MS = 25_000;
 const SECURITY_HEADERS = {
 	'Cache-Control': 'no-store',
@@ -40,13 +44,19 @@ export class CanvasServer {
 		this.log = log ?? (() => {});
 	}
 
-	async register({ kind, getData, onRefresh }) {
+	// `get` and `post` add page-specific JSON endpoints next to the built-in data, stream and refresh routes.
+	async register({ kind, getData, onRefresh, get = {}, post = {} }) {
 		if (!PAGES[kind]) {
 			throw new Error(`Unknown page kind: ${kind}`);
 		}
+		for (const name of [...Object.keys(get), ...Object.keys(post)]) {
+			if (RESERVED_ENDPOINTS.has(name) || !/^[a-z][a-z-]*$/.test(name)) {
+				throw new Error(`Endpoint name not allowed: ${name}`);
+			}
+		}
 		const token = randomBytes(16).toString('hex');
 		// Recorded before awaiting start so a concurrent unregister of the last route cannot stop the server under it.
-		this.#routes.set(token, { kind, getData, onRefresh, clients: new Set() });
+		this.#routes.set(token, { kind, getData, onRefresh, get, post, clients: new Set() });
 		try {
 			await this.#ensureStarted();
 		} catch (error) {
@@ -143,8 +153,14 @@ export class CanvasServer {
 		if (endpoint === 'refresh') {
 			return this.#refresh(request, response, route);
 		}
+		if (Object.hasOwn(route.post, endpoint)) {
+			return this.#post(request, response, route.post[endpoint]);
+		}
 		if (request.method !== 'GET') {
 			return sendText(response, 405, 'Method not allowed');
+		}
+		if (Object.hasOwn(route.get, endpoint)) {
+			return sendJson(response, await route.get[endpoint]());
 		}
 		if (endpoint === '') {
 			const html = await readFile(`${PUBLIC_DIRECTORY}${PAGES[route.kind]}`, 'utf8');
@@ -152,8 +168,10 @@ export class CanvasServer {
 			return response.end(html);
 		}
 		if (endpoint === 'data') {
-			response.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
-			return response.end(JSON.stringify(await route.getData()));
+			return sendJson(response, await route.getData());
+		}
+		if (endpoint !== 'stream') {
+			return sendText(response, 404, 'Not found');
 		}
 		response.writeHead(200, {
 			...SECURITY_HEADERS,
@@ -165,13 +183,39 @@ export class CanvasServer {
 		request.on('close', () => route.clients.delete(response));
 	}
 
-	async #refresh(request, response, route) {
+	#rejectCrossSite(request, response) {
 		if (request.method !== 'POST') {
-			return sendText(response, 405, 'Method not allowed');
+			sendText(response, 405, 'Method not allowed');
+			return true;
 		}
 		const sameOrigin = request.headers.origin === this.#origin || request.headers['sec-fetch-site'] === 'same-origin';
 		if (!sameOrigin) {
-			return sendText(response, 403, 'Forbidden');
+			sendText(response, 403, 'Forbidden');
+			return true;
+		}
+		return false;
+	}
+
+	async #post(request, response, handler) {
+		if (this.#rejectCrossSite(request, response)) {
+			return;
+		}
+		let body;
+		try {
+			body = await readJsonBody(request);
+		} catch {
+			return sendText(response, 400, 'Invalid request body');
+		}
+		try {
+			sendJson(response, (await handler(body)) ?? null);
+		} catch (error) {
+			sendText(response, 400, error.message);
+		}
+	}
+
+	async #refresh(request, response, route) {
+		if (this.#rejectCrossSite(request, response)) {
+			return;
 		}
 		try {
 			await route.onRefresh();
@@ -191,6 +235,24 @@ export class CanvasServer {
 		response.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': contentType });
 		response.end(body);
 	}
+}
+
+function sendJson(response, value) {
+	response.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+	response.end(JSON.stringify(value));
+}
+
+async function readJsonBody(request) {
+	let size = 0;
+	const chunks = [];
+	for await (const chunk of request) {
+		size += chunk.length;
+		if (size > MAX_BODY_BYTES) {
+			throw new Error('Request body too large');
+		}
+		chunks.push(chunk);
+	}
+	return chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
 }
 
 function sendText(response, status, text) {

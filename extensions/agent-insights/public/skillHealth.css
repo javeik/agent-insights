@@ -1,0 +1,333 @@
+.map-layout.health-mode {
+	grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.health-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	max-height: calc(100vh - 52px);
+	overflow: auto;
+	padding: 0.5rem 1rem 1.5rem;
+}
+
+.health-panel > * {
+	flex-shrink: 0;
+}
+
+.health-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.3rem 0.75rem;
+}
+
+.health-head h2 {
+	margin: 0.4rem 0;
+}
+
+.health-head p {
+	flex: 1;
+	min-width: 12rem;
+	margin: 0;
+	font-size: 0.82rem;
+}
+
+.health-progress {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin: 0.4rem 0;
+	font-size: 0.82rem;
+}
+
+.health-progress progress {
+	flex: 1;
+	max-width: 320px;
+	accent-color: var(--accent);
+}
+
+.health-tabs {
+	display: flex;
+	gap: 0.25rem;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--border);
+	margin: 0.6rem 0 0.75rem;
+	padding: 3px 3px 0;
+	scrollbar-width: thin;
+}
+
+.health-tabs [role='tab'] {
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	padding: 0.35rem 0.6rem;
+	white-space: nowrap;
+	color: var(--muted);
+}
+
+#health-analyse[aria-disabled='true'] {
+	opacity: 0.55;
+	cursor: progress;
+}
+
+.health-tabs [role='tab'][aria-selected='true'] {
+	color: var(--text);
+	border-bottom-color: var(--accent);
+	font-weight: 600;
+}
+
+.tab-count {
+	display: inline-block;
+	min-width: 1.4em;
+	margin-left: 0.35rem;
+	padding: 0 0.35rem;
+	border-radius: 999px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	font-size: 0.72rem;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.section-note {
+	margin: 0 0 0.6rem;
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+
+.health-table td,
+.health-table th {
+	white-space: nowrap;
+}
+
+.health-table td.num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.trend {
+	display: inline-flex;
+	vertical-align: middle;
+}
+
+.trend-bar {
+	fill: var(--accent);
+}
+
+.trend-empty {
+	fill: var(--border);
+}
+
+.card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+	gap: 0.6rem;
+}
+
+.health-card {
+	border: 1px solid var(--border);
+	border-left: 4px solid var(--card-accent, var(--border));
+	border-radius: 8px;
+	padding: 0.55rem 0.7rem 0.6rem;
+	min-width: 0;
+}
+
+.health-card[aria-current='true'] {
+	box-shadow: 0 0 0 2px var(--accent);
+}
+
+.health-card .card-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.35rem;
+}
+
+.health-card h3 {
+	margin: 0.2rem 0;
+	font-size: 0.92rem;
+	overflow-wrap: anywhere;
+}
+
+.health-card .card-sub {
+	margin: 0.1rem 0 0.35rem;
+	font-size: 0.78rem;
+	color: var(--muted);
+}
+
+.candidate-title {
+	font-weight: 600;
+}
+
+.issue-list {
+	list-style: none;
+	margin: 0.3rem 0 0.5rem;
+	padding: 0;
+	font-size: 0.8rem;
+}
+
+.issue-list > li {
+	padding: 0.15rem 0 0.15rem 0.55rem;
+	border-left: 3px solid var(--border);
+	margin-bottom: 0.2rem;
+	overflow-wrap: anywhere;
+}
+
+.issue.error {
+	border-left-color: var(--fail);
+}
+
+.issue.warning {
+	border-left-color: var(--warn-text);
+}
+
+.issue.signal {
+	border-left-color: var(--accent);
+}
+
+.mono,
+.mono li {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.74rem;
+	overflow-wrap: anywhere;
+}
+
+.pair-list li {
+	padding: 0.15rem 0;
+}
+
+.evidence-list {
+	padding-left: 1.3rem;
+	margin: 0.3rem 0 0.75rem;
+}
+
+.evidence-list li {
+	margin-bottom: 0.45rem;
+	font-size: 0.78rem;
+}
+
+.evidence-list pre {
+	margin: 0.15rem 0;
+	max-height: 140px;
+}
+
+.share-box {
+	border: 1px solid var(--accent);
+	border-radius: 8px;
+	padding: 0.5rem 0.7rem 0.7rem;
+	margin: 0.5rem 0 0.8rem;
+	background: var(--surface);
+}
+
+.share-box h3 {
+	margin-top: 0;
+}
+
+.share-box p {
+	font-size: 0.82rem;
+}
+
+.badge.shared {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+.badge.warn {
+	border-color: var(--warn-text);
+	color: var(--warn-text);
+}
+
+.health-badge.health-hit {
+	border-color: var(--ok);
+	color: var(--ok);
+}
+
+.health-badge.health-rare {
+	border-color: var(--warn-text);
+	color: var(--warn-text);
+}
+
+.health-badge.health-unused {
+	border-color: var(--mention);
+	color: var(--muted);
+	border-style: dashed;
+}
+
+.health-badge.health-stale {
+	border-color: var(--fail);
+	color: var(--fail);
+}
+
+.health-card.health-stale {
+	--card-accent: var(--fail);
+}
+
+.health-card.health-rare,
+.health-card.health-unused {
+	--card-accent: var(--warn-text);
+}
+
+.health-card.health-hit {
+	--card-accent: var(--accent);
+}
+
+.health-card.candidate {
+	--card-accent: var(--spawn);
+}
+
+/* Health on the relationship graph. */
+.health-dot,
+.legend-dot {
+	fill: var(--mention);
+	background: var(--mention);
+}
+
+.node.health-hit .health-dot,
+.legend-dot.health-hit {
+	fill: var(--ok);
+	background: var(--ok);
+}
+
+.node.health-rare .health-dot,
+.legend-dot.health-rare {
+	fill: var(--warn-text);
+	background: var(--warn-text);
+}
+
+.node.health-stale .health-dot,
+.legend-dot.health-stale {
+	fill: var(--fail);
+	background: var(--fail);
+}
+
+.node.health-unused rect {
+	stroke-dasharray: 4 3;
+}
+
+.legend-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+}
+
+.health-legend {
+	gap: 0.2rem;
+}
+
+@media (max-width: 979px) {
+	.map-layout.health-mode {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.health-panel {
+		max-height: none;
+	}
+
+	.details-open .health-panel {
+		padding-bottom: 55vh;
+	}
+}

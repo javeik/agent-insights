@@ -32,7 +32,7 @@ function populate(node, attributes, children) {
 	return node;
 }
 
-export function connect({ onData, onSelect, onConnectionChange }) {
+export function connect({ onData, onSelect, onMessage, onConnectionChange }) {
 	const loadData = async () => {
 		const response = await fetch('data', { cache: 'no-store' });
 		if (!response.ok) {
@@ -57,9 +57,19 @@ export function connect({ onData, onSelect, onConnectionChange }) {
 			onData(message.data);
 		} else if (message.type === 'select') {
 			onSelect?.(message);
+		} else {
+			onMessage?.(message);
 		}
 	});
 	return loadData;
+}
+
+export async function postJson(endpoint, body) {
+	const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+	if (!response.ok) {
+		throw new Error((await response.text()) || `Request failed (${response.status})`);
+	}
+	return response.json();
 }
 
 export async function requestRefresh() {
@@ -117,6 +127,7 @@ export function formatNumber(value) {
 
 export function createDetailsPanel({ panel, body, heading, closeButton, emptyText, onClose }) {
 	heading.tabIndex = -1;
+	let returnKey;
 	const clear = () => {
 		document.body.classList.remove('details-open');
 		panel.setAttribute('data-empty', '');
@@ -126,6 +137,11 @@ export function createDetailsPanel({ panel, body, heading, closeButton, emptyTex
 	const close = () => {
 		clear();
 		onClose();
+		// The close button disappears with the panel, so focus goes back to whatever opened it.
+		const opener = returnKey && document.querySelector(`[data-key="${CSS.escape(returnKey)}"]`);
+		if (opener) {
+			opener.focus();
+		}
 	};
 	closeButton.addEventListener('click', close);
 	document.addEventListener('keydown', (event) => {
@@ -135,7 +151,8 @@ export function createDetailsPanel({ panel, body, heading, closeButton, emptyTex
 	});
 	clear();
 	return {
-		show(nodes, { focus = false } = {}) {
+		// Pass `returnKey` when the opener may be rebuilt before the panel opens.
+		show(nodes, { focus = false, returnKey: opener } = {}) {
 			const wasEmpty = panel.hasAttribute('data-empty');
 			document.body.classList.add('details-open');
 			panel.removeAttribute('data-empty');
@@ -145,6 +162,7 @@ export function createDetailsPanel({ panel, body, heading, closeButton, emptyTex
 				panel.scrollTop = 0;
 			}
 			if (focus && wasEmpty) {
+				returnKey = opener ?? document.activeElement?.dataset?.key;
 				heading.focus();
 			}
 		},

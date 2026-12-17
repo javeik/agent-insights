@@ -170,6 +170,7 @@ function revealLane(laneId) {
 function select(selection) {
 	state.selected = selection;
 	state.focusDetails = true;
+	state.returnKey = document.activeElement?.dataset?.key;
 	render();
 }
 
@@ -272,6 +273,7 @@ function renderView() {
 			turns,
 			now,
 			costs: laneCosts(data),
+			flaggedSkills: data.skillHealth,
 			selectedId: state.selected?.type === 'lane' ? state.selected.id : undefined,
 			callStatus,
 			onSelect: (laneId) => select({ type: 'lane', id: laneId }),
@@ -555,18 +557,19 @@ function renderTracks({ scale, ticks, laneLayouts, turns, totalHeight, width, no
 function renderDetails(range, now) {
 	const { data } = state;
 	const focus = state.focusDetails;
+	const returnKey = state.returnKey;
 	state.focusDetails = false;
 	if (state.selected?.type === 'call') {
 		const call = data.calls.find((candidate) => candidate.id === state.selected.id);
 		if (call) {
-			details.show(callDetails(call, now), { focus });
+			details.show(callDetails(call, now), { focus, returnKey });
 			return;
 		}
 	}
 	if (state.selected?.type === 'lane') {
 		const lane = data.lanes.find((candidate) => candidate.id === state.selected.id);
 		if (lane) {
-			details.show(laneDetails(lane, range, now), { focus });
+			details.show(laneDetails(lane, range, now), { focus, returnKey });
 			return;
 		}
 	}
@@ -614,7 +617,14 @@ function laneDetails(lane, range, now) {
 		children.length ? element('ul', { class: 'plain-list' }, children.map((child) => element('li', {}, [laneButton(child), element('span', { class: 'muted', text: ` · ${child.status}` })]))) : undefined,
 		element('h3', { text: `Skills (${skills.length})` }),
 		skills.length
-			? element('ul', { class: 'chips' }, skills.map((skill) => element('li', { class: 'badge', text: skill.name })))
+			? element(
+					'ul',
+					{ class: 'chips' },
+					skills.map((skill) => {
+						const flagged = data.skillHealth?.[skill.folder ?? skill.name];
+						return element('li', { class: flagged ? 'badge warn' : 'badge', title: flagged ? 'Flagged in the Agent Map Skill health tab' : undefined, text: flagged ? `⚠ ${skill.name}` : skill.name });
+					}),
+				)
 			: element('p', { class: 'muted', text: 'None in this range' }),
 		element('h3', { text: `Tool calls in range (${calls.length})` }),
 		calls.length ? callTable(calls, now) : element('p', { class: 'muted', text: 'None in this range' }),

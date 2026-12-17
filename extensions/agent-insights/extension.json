@@ -5,7 +5,7 @@
 		{
 			"id": "agent-insights-map",
 			"displayName": "Agent Map",
-			"description": "Maps a repository's custom agents and skills from .github/agents and .github/skills and how they reference each other.",
+			"description": "Maps a repository's custom agents and skills and how they reference each other, with a Skill health tab that shows which skills are used, out of date or missing.",
 			"inputSchema": {
 				"type": "object",
 				"properties": {
@@ -34,6 +34,48 @@
 						},
 						"required": [
 							"name"
+						],
+						"additionalProperties": false
+					}
+				},
+				{
+					"name": "get_skill_health",
+					"description": "Analyses the last 90 days of this repository's sessions and returns per-skill usage, health, flags and issue counts, dead skill references, skills loaded together and missing-skill candidate ids. Never includes paths, commands or message text."
+				},
+				{
+					"name": "refresh_skill_health",
+					"description": "Re-runs the skill health analysis and returns how many sessions, skills and candidates it found."
+				},
+				{
+					"name": "select_skill",
+					"description": "Opens a skill in the Skill health tab and returns its usage summary.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "Skill folder name in .github/skills."
+							}
+						},
+						"required": [
+							"name"
+						],
+						"additionalProperties": false
+					}
+				},
+				{
+					"name": "get_skill_candidate_evidence",
+					"description": "Returns the masked examples behind a missing-skill candidate, only after the user has clicked Share with agent for it in the Skill health tab. Use them to draft a SKILL.md when the user asks.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "Candidate id from get_skill_health."
+							}
+						},
+						"required": [
+							"id"
 						],
 						"additionalProperties": false
 					}

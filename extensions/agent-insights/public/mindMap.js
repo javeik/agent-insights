@@ -7,7 +7,7 @@ const MIN_TICK_WIDTH = 1.5;
 const STACK_TURN_RADIUS = 10;
 const TRUNK_OFFSET = 28;
 
-export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now, costs, selectedId, callStatus, onSelect }) {
+export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now, costs, flaggedSkills = {}, selectedId, callStatus, onSelect }) {
 	const callsByLane = groupBy(calls, (call) => call.laneId);
 	const skillsByLane = groupBy(skills, (skill) => skill.laneId);
 	const children = agentChildren(lanes, allLanes);
@@ -21,6 +21,7 @@ export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now
 			skills: skillsByLane.get(lane.id) ?? [],
 			subagents: kids.length,
 			cost: costs?.get(lane.id),
+			flaggedSkills,
 			turns,
 			now,
 			selected: lane.id === selectedId,
@@ -55,7 +56,7 @@ export function agentChildren(lanes, allLanes = lanes) {
 	);
 }
 
-function agentCard({ lane, parentId, calls, skills, subagents, cost, turns, now, selected, callStatus, onSelect }) {
+function agentCard({ lane, parentId, calls, skills, subagents, cost, flaggedSkills, turns, now, selected, callStatus, onSelect }) {
 	const isRoot = lane.id === 'main';
 	const { start, end } = cardSpan(lane, calls, turns, now);
 	const failed = calls.filter((call) => call.success === false).length;
@@ -68,6 +69,7 @@ function agentCard({ lane, parentId, calls, skills, subagents, cost, turns, now,
 		tokens ? `${formatNumber(tokens)} tokens` : undefined,
 		cost ? [formatEur(creditsToEur(cost.credits), { approximate: cost.source !== 'reported' }), 'cost'] : undefined,
 		skills.length ? pluralize(skills.length, 'skill') : undefined,
+		flaggedSkillStat(skills, flaggedSkills),
 		subagents ? pluralize(subagents, 'subagent') : undefined,
 	].filter(Boolean);
 
@@ -95,11 +97,19 @@ function agentCard({ lane, parentId, calls, skills, subagents, cost, turns, now,
 			element(
 				'span',
 				{ class: 'mm-stats' },
-				stats.map((stat) => (Array.isArray(stat) ? element('span', { class: `mm-stat ${stat[1]}`, text: stat[0] }) : element('span', { class: 'mm-stat', text: stat }))),
+				stats.map((stat) => (Array.isArray(stat) ? element('span', { class: `mm-stat ${stat[1]}`, title: stat[2], text: stat[0] }) : element('span', { class: 'mm-stat', text: stat }))),
 			),
 			sparkline(calls, start, end, callStatus),
 		],
 	);
+}
+
+function flaggedSkillStat(skills, flaggedSkills) {
+	const names = [...new Set(skills.map((skill) => skill.folder ?? skill.name))].filter((name) => flaggedSkills[name]);
+	if (names.length === 0) {
+		return undefined;
+	}
+	return [`⚠ ${pluralize(names.length, 'flagged skill')}`, 'warn', `Flagged in Skill health: ${names.join(', ')}`];
 }
 
 function cardSpan(lane, calls, turns, now) {

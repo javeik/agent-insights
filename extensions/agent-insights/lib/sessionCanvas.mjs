@@ -1,5 +1,6 @@
 import { CanvasError } from '@github/copilot-sdk/extension';
 import { COST_BASIS, creditsToEur, filterCalls, groupByAccess, isActiveAgent, summarizeAgents, summarizeModels } from '../public/usageModel.mjs';
+import { peekSkillHealth, subscribeSkillHealth } from './skillHealthStore.mjs';
 import { applyEvent, createTimeline, findLanes, snapshotTimeline, summarizeLanes } from './timeline.mjs';
 
 const PUBLISH_DELAY_MS = 250;
@@ -19,12 +20,14 @@ function createSessionCanvas(server, { kind, title, buildActions }) {
 	}
 
 	function snapshot(instance) {
+		const timeline = snapshotTimeline(instance.timeline);
 		return {
 			sessionId: instance.sessionId,
 			root: instance.root,
 			loaded: instance.loaded,
 			error: instance.error,
-			...snapshotTimeline(instance.timeline),
+			...timeline,
+			skillHealth: flaggedSkills(instance.root, timeline.skills),
 		};
 	}
 
@@ -56,6 +59,7 @@ function createSessionCanvas(server, { kind, title, buildActions }) {
 	async function dispose(instance) {
 		clearTimeout(instance.publishTimer);
 		instance.unsubscribe?.();
+		instance.unsubscribeHealth?.();
 		instance.timeline = createTimeline();
 		await server.unregister(instance.token);
 	}
@@ -98,6 +102,13 @@ function createSessionCanvas(server, { kind, title, buildActions }) {
 				}),
 			);
 			instance.unsubscribe = session.on((event) => instance.onLiveEvent?.(event));
+			if (instance.root) {
+				instance.unsubscribeHealth = subscribeSkillHealth(instance.root, (state) => {
+					if (!state.progressOnly) {
+						schedulePublish(instance);
+					}
+				});
+			}
 			instances.set(instanceId, instance);
 			await load(instance);
 			if (instance.error) {
@@ -116,6 +127,22 @@ function createSessionCanvas(server, { kind, title, buildActions }) {
 
 		actions: buildActions(context),
 	};
+}
+
+// Health of the skills this session used, from an analysis the Agent Map already ran; the timeline never starts one itself.
+function flaggedSkills(root, skills) {
+	const result = root ? peekSkillHealth(root).result : undefined;
+	if (!result) {
+		return {};
+	}
+	const flagged = {};
+	for (const name of new Set(skills.map((skill) => skill.folder ?? skill.name))) {
+		const skill = result.skills.find((candidate) => candidate.name === name);
+		if (skill && (skill.health === 'stale' || skill.warnings > 0)) {
+			flagged[name] = { health: skill.health, flags: skill.flags, issues: skill.issues.length };
+		}
+	}
+	return flagged;
 }
 
 function resolveLane(instance, name) {
