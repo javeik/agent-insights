@@ -43,7 +43,7 @@
 		{
 			"id": "agent-insights-timeline",
 			"displayName": "Agent Timeline",
-			"description": "Shows the current session as live swimlanes per agent with tool calls, skills and subagent spawns.",
+			"description": "Shows the current session as an agent mind map with a card per agent, and as live per-agent swimlanes with tool calls, skills and subagent spawns.",
 			"actions": [
 				{
 					"name": "get_summary",

@@ -194,6 +194,20 @@ export function truncate(text, length) {
 	return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
 
+export function groupBy(items, keyOf) {
+	const groups = new Map();
+	for (const item of items) {
+		const key = keyOf(item);
+		const group = groups.get(key);
+		if (group) {
+			group.push(item);
+		} else {
+			groups.set(key, [item]);
+		}
+	}
+	return groups;
+}
+
 export function setLive(pill, live) {
 	pill.classList.toggle('live', live);
 	pill.textContent = live ? 'Live' : 'Idle';

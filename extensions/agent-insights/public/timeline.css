@@ -299,3 +299,278 @@
 		padding: 0.2rem 0.45rem;
 	}
 }
+
+.view-switch button[aria-pressed='true'] {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--bg);
+	font-weight: 600;
+}
+
+.mindmap-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.mm-scroller {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	container-type: inline-size;
+	background:
+		radial-gradient(circle at 1px 1px, var(--grid) 1px, transparent 0) 0 0 / 18px 18px,
+		var(--bg);
+}
+
+.mm-canvas {
+	position: relative;
+	width: max-content;
+	min-width: 100%;
+	padding: 18px 20px 28px;
+}
+
+.mm-links {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	overflow: visible;
+}
+
+.mm-link {
+	fill: none;
+	stroke: var(--border);
+	stroke-width: 2;
+}
+
+.mm-branch.status-running {
+	stroke: var(--run);
+	stroke-dasharray: 6 5;
+	animation: mm-flow 0.9s linear infinite;
+}
+
+.mm-branch.status-completed {
+	stroke: color-mix(in srgb, var(--ok) 55%, var(--border));
+}
+
+.mm-branch.status-failed {
+	stroke: var(--fail);
+}
+
+@keyframes mm-flow {
+	to {
+		stroke-dashoffset: -11;
+	}
+}
+
+.mm-tree,
+.mm-children {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.mm-node {
+	display: flex;
+	align-items: flex-start;
+}
+
+.mm-children {
+	display: flex;
+	flex-direction: column;
+	padding-left: 60px;
+}
+
+.mm-children > .mm-node {
+	padding: 6px 0;
+}
+
+.mm-card {
+	--card-accent: var(--mention);
+	position: relative;
+	z-index: 1;
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	width: 260px;
+	padding: 0.6rem 0.75rem 0.65rem;
+	text-align: left;
+	border: 1px solid var(--border);
+	border-left: 4px solid var(--card-accent);
+	border-radius: 12px;
+	background: var(--bg);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+	cursor: pointer;
+	transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.mm-card:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.mm-card[aria-pressed='true'] {
+	border-color: var(--accent);
+	border-left-color: var(--card-accent);
+	box-shadow: 0 0 0 2px var(--accent);
+}
+
+.mm-card.root {
+	width: 280px;
+	background: var(--surface);
+	--card-accent: var(--accent);
+}
+
+.mm-card.status-running {
+	--card-accent: var(--run);
+}
+
+.mm-card.status-completed {
+	--card-accent: var(--ok);
+}
+
+.mm-card.status-failed {
+	--card-accent: var(--fail);
+}
+
+.mm-head {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.mm-name {
+	flex: 1;
+	min-width: 0;
+	font-weight: 700;
+	font-size: 0.92rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mm-card.root .mm-name {
+	font-size: 1rem;
+}
+
+.mm-sub,
+.mm-time {
+	font-size: 0.76rem;
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mm-time {
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+}
+
+.mm-duration {
+	color: var(--muted);
+}
+
+.mm-stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.mm-stat {
+	font-size: 0.7rem;
+	padding: 0 0.4rem;
+	border-radius: 999px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	white-space: nowrap;
+}
+
+.mm-card.root .mm-stat {
+	background: var(--bg);
+}
+
+.mm-stat.alert {
+	color: var(--fail);
+	border-color: var(--fail);
+}
+
+.mm-spark {
+	display: block;
+	width: 100%;
+	height: 8px;
+}
+
+.spark-track {
+	fill: var(--surface);
+}
+
+.mm-card.root .spark-track {
+	fill: var(--bg);
+}
+
+.spark-tick.status-ok {
+	fill: var(--ok);
+}
+
+.spark-tick.status-failed {
+	fill: var(--fail);
+}
+
+.spark-tick.status-running {
+	fill: var(--run);
+}
+
+.spark-tick.status-unfinished {
+	fill: var(--mention);
+}
+
+@container (max-width: 640px) {
+	.mm-canvas {
+		width: auto;
+		padding: 12px 12px 24px;
+	}
+
+	.mm-node {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.mm-children {
+		padding-left: 26px;
+		padding-top: 2px;
+	}
+
+	.mm-children > .mm-node {
+		padding: 8px 0 0;
+	}
+
+	.mm-card,
+	.mm-card.root {
+		width: 100%;
+		max-width: 420px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mm-branch.status-running {
+		animation: none;
+	}
+
+	.mm-card {
+		transition: none;
+	}
+
+	.mm-card:hover {
+		transform: none;
+	}
+}
+
+.details-action {
+	margin: 0.15rem 0 0.75rem;
+}

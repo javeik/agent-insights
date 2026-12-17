@@ -14,6 +14,7 @@ const ASSET_TYPES = new Map([
 	['map.js', JAVASCRIPT],
 	['timeline.js', JAVASCRIPT],
 	['timeScale.js', JAVASCRIPT],
+	['mindMap.js', JAVASCRIPT],
 	['usage.js', JAVASCRIPT],
 	['usageModel.mjs', JAVASCRIPT],
 ]);

@@ -5,10 +5,10 @@ A Copilot plugin with three canvases for seeing how custom agents are wired, how
 | Canvas | Shows | Actions |
 | --- | --- | --- |
 | `agent-insights-map` (Agent Map) | Agents in `.github/agents/*.agent.md` and skills in `.github/skills/*/SKILL.md`, with links for `agents:` declarations, `handoffs:`, agent names mentioned in instructions, skill references and skill-to-skill links. Agents marked `MANDATORY` are highlighted. | `refresh`, `select_node { name }` |
-| `agent-insights-timeline` (Agent Timeline) | The current session as one swimlane per agent: tool calls (green ok, red failed, blue running, purple started a subagent), skills, user turns and spawn links. Loads the session history, then updates live. | `get_summary`, `select_agent { name }`, `refresh` |
+| `agent-insights-timeline` (Agent Timeline) | Opens as a **mind map**: a card per agent, linked from the agent that started it, showing status, type, model, start and end times, duration, calls, failures, tokens, skills and an activity strip. Click a card for full details, its tool calls and "Show in timeline". The **Timeline** view shows one swimlane per agent: tool calls (green ok, red failed, blue running, purple started a subagent), skills, user turns and spawn links. Loads the session history, then updates live. | `get_summary`, `select_agent { name }`, `refresh` |
 | `agent-insights-usage` (Tools & Usage) | Tool calls grouped by access (writes files, runs commands, controls a browser, MCP, agents, web, reads files…) with read-only versus can-change counts and the files, commands, URLs and paths each group touched; token usage and requests per model; per-agent tokens; permission decisions; and a filterable access log. | `get_tool_access { agent? }`, `get_usage`, `select_agent { name }`, `refresh` |
 
-All canvases work in any repository; the map defaults to the session's working directory (`{ "workspacePath": "/abs/path" }` overrides it). The timeline and usage views fit narrow split-screen panes: agent names and the time axis stay pinned, and details open as a bottom sheet.
+All canvases work in any repository; the map defaults to the session's working directory (`{ "workspacePath": "/abs/path" }` overrides it). The timeline and usage views fit narrow split-screen panes: the mind map stacks into an indented tree, the timeline keeps agent names and the time axis pinned, and details open as a bottom sheet.
 
 ### How access is decided
 

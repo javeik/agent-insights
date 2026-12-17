@@ -75,6 +75,10 @@
 	box-sizing: border-box;
 }
 
+[hidden] {
+	display: none !important;
+}
+
 body {
 	margin: 0;
 	background: var(--bg);
@@ -715,6 +719,7 @@ body.app {
 	}
 
 	.details-open .tl-scroller,
+	.details-open .mm-scroller,
 	.details-open .usage-content {
 		padding-bottom: 55vh;
 	}

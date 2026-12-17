@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { agentChildren } from '../public/mindMap.js';
 import { buildTimeScale, packRows } from '../public/timeScale.js';
 import { applyEvent, createTimeline, findLanes, snapshotTimeline, summarizeLanes } from '../lib/timeline.mjs';
 
@@ -119,5 +120,26 @@ describe('packRows', () => {
 			2,
 		);
 		assert.deepEqual(rows, [0, 1, 0, 1, 0]);
+	});
+});
+
+describe('agentChildren', () => {
+	it('nests subagents under their nearest visible ancestor, falling back to the main agent', () => {
+		const allLanes = [
+			{ id: 'main' },
+			{ id: 'a', parentId: 'main' },
+			{ id: 'hidden', parentId: 'a' },
+			{ id: 'b', parentId: 'hidden' },
+			{ id: 'c', parentId: 'unknown' },
+		];
+		const visibleLanes = allLanes.filter((lane) => lane.id !== 'hidden');
+		const children = agentChildren(visibleLanes, allLanes);
+		assert.deepEqual(
+			[...children.entries()].map(([parentId, kids]) => [parentId, kids.map((kid) => kid.id)]),
+			[
+				['main', ['a', 'c']],
+				['a', ['b']],
+			],
+		);
 	});
 });

@@ -8,12 +8,14 @@ import {
 	formatDuration,
 	formatTokens,
 	pluralize,
+	groupBy,
 	preserveFocus,
 	setLive,
 	svgElement,
 	truncate,
 	turnOptions,
 } from './shared.js';
+import { drawMindMapLinks, renderMindMap } from './mindMap.js';
 import { buildTimeScale, packRows, tickStep } from './timeScale.js';
 import { callOutcome, categoryLabel, classifyCall, MODE_LABELS } from './usageModel.mjs';
 
@@ -37,8 +39,17 @@ const ZOOM_LEVELS = [1, 2, 4, 8, 16, 32, 64];
 const STATUS_INTERVAL_MS = 10_000;
 const MAX_TABLE_ROWS = 300;
 
-const state = { data: undefined, turn: 'latest', compress: true, zoomIndex: 0, selected: undefined, focusDetails: false, lastStatusAt: 0, zoomAnchor: undefined };
+const state = { data: undefined, view: 'map', turn: 'all', turnByView: { map: 'all', timeline: 'latest' }, compress: true, zoomIndex: 0, selected: undefined, focusDetails: false, lastStatusAt: 0, zoomAnchor: undefined };
 const ui = {
+	viewMap: document.getElementById('view-map'),
+	viewTimeline: document.getElementById('view-timeline'),
+	mindmapPanel: document.getElementById('mindmap-panel'),
+	timelinePanel: document.getElementById('timeline-panel'),
+	mmScroller: document.getElementById('mm-scroller'),
+	mmCanvas: document.getElementById('mm-canvas'),
+	mmLinks: document.getElementById('mm-links'),
+	mmTree: document.getElementById('mm-tree'),
+	timelineOnly: [...document.querySelectorAll('.timeline-only')],
 	turn: document.getElementById('turn'),
 	compress: document.getElementById('compress'),
 	zoomIn: document.getElementById('zoom-in'),
@@ -65,6 +76,8 @@ const details = createDetailsPanel({
 	},
 });
 
+ui.viewMap.addEventListener('click', () => setView('map'));
+ui.viewTimeline.addEventListener('click', () => setView('timeline'));
 ui.turn.addEventListener('change', () => {
 	state.turn = ui.turn.value;
 	render();
@@ -77,7 +90,10 @@ ui.zoomIn.addEventListener('click', () => setZoom(state.zoomIndex + 1));
 ui.zoomOut.addEventListener('click', () => setZoom(state.zoomIndex - 1));
 ui.zoomFit.addEventListener('click', () => setZoom(0));
 bindRefresh(ui.refresh, ui.status);
-new ResizeObserver(() => state.data && render()).observe(ui.scroller);
+const resizeObserver = new ResizeObserver(() => state.data && render());
+resizeObserver.observe(ui.scroller);
+resizeObserver.observe(ui.mmScroller);
+applyView();
 setInterval(() => {
 	if (state.data && isLive(state.data)) {
 		render();
@@ -102,7 +118,7 @@ connect({
 		}
 		state.selected = { type: 'lane', id: lane.id };
 		render();
-		ui.labels.querySelector(`[data-lane-id="${CSS.escape(lane.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+		revealLane(lane.id);
 	},
 	onConnectionChange(connected, reason) {
 		if (!connected && reason) {
@@ -110,6 +126,46 @@ connect({
 		}
 	},
 });
+
+function setView(view) {
+	if (view === state.view) {
+		return;
+	}
+	state.turnByView[state.view] = state.turn;
+	state.view = view;
+	state.turn = state.turnByView[view];
+	applyView();
+	if (state.data) {
+		renderTurnOptions();
+		render();
+	}
+}
+
+function applyView() {
+	const isMap = state.view === 'map';
+	ui.viewMap.setAttribute('aria-pressed', String(isMap));
+	ui.viewTimeline.setAttribute('aria-pressed', String(!isMap));
+	ui.mindmapPanel.hidden = !isMap;
+	ui.timelinePanel.hidden = isMap;
+	for (const control of ui.timelineOnly) {
+		control.hidden = isMap;
+	}
+}
+
+function showInTimeline(laneId) {
+	const lane = state.data.lanes.find((candidate) => candidate.id === laneId);
+	const turn = lane?.start === undefined ? undefined : [...state.data.turns].reverse().find((candidate) => candidate.time <= lane.start);
+	state.turnByView.timeline = turn ? String(turn.index) : 'all';
+	state.selected = { type: 'lane', id: laneId };
+	setView('timeline');
+	revealLane(laneId);
+	ui.labels.querySelector(`[data-key="${CSS.escape(`label:${laneId}`)}"]`)?.focus();
+}
+
+function revealLane(laneId) {
+	const selector = state.view === 'map' ? `.mm-card[data-lane-id="${CSS.escape(laneId)}"]` : `[data-lane-id="${CSS.escape(laneId)}"]`;
+	(state.view === 'map' ? ui.mmTree : ui.labels).querySelector(selector)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 
 function select(selection) {
 	state.selected = selection;
@@ -206,6 +262,27 @@ function renderView() {
 
 	setLive(ui.live, isLive(data));
 	renderSummary(lanes, calls, skills);
+	if (state.view === 'map') {
+		renderMindMap({
+			tree: ui.mmTree,
+			lanes,
+			allLanes: data.lanes,
+			calls,
+			skills,
+			turns,
+			now,
+			selectedId: state.selected?.type === 'lane' ? state.selected.id : undefined,
+			callStatus,
+			onSelect: (laneId) => select({ type: 'lane', id: laneId }),
+		});
+		drawMindMapLinks(ui.mmCanvas, ui.mmLinks);
+	} else {
+		renderTimeline({ data, lanes, calls, skills, turns, now, callEnd });
+	}
+	renderDetails(range, now);
+}
+
+function renderTimeline({ data, lanes, calls, skills, turns, now, callEnd }) {
 	ui.zoomOut.disabled = state.zoomIndex === 0;
 	ui.zoomFit.disabled = state.zoomIndex === 0;
 	ui.zoomIn.disabled = state.zoomIndex === ZOOM_LEVELS.length - 1;
@@ -262,7 +339,6 @@ function renderView() {
 	} else if (followEnd && isLive(data)) {
 		ui.scroller.scrollLeft = ui.scroller.scrollWidth;
 	}
-	renderDetails(range, now);
 }
 
 function laneEnd(data, laneId) {
@@ -503,12 +579,23 @@ function laneDetails(lane, range, now) {
 	const calls = data.calls.filter((call) => call.laneId === lane.id && inRange(call.start, range));
 	const skills = data.skills.filter((skill) => skill.laneId === lane.id && inRange(skill.time, range));
 	const parent = data.lanes.find((candidate) => candidate.id === lane.parentId);
+	const children = data.lanes.filter((candidate) => candidate.parentId === lane.id && candidate.id !== lane.id && inRange(candidate.start, range));
+	const laneButton = (target) =>
+		element('button', {
+			type: 'button',
+			class: 'link-button',
+			dataset: { key: `lane-link:${target.id}` },
+			text: target.displayName,
+			onclick: () => select({ type: 'lane', id: target.id }),
+		});
 	const facts = [
 		['Agent', lane.id === 'main' ? 'main' : lane.type],
 		['Status', lane.status],
+		['Started', formatClock(lane.start)],
+		['Ended', lane.status === 'running' ? 'still running' : formatClock(lane.end)],
 		['Model', lane.model ?? '–'],
 		['Mode', lane.executionMode ?? '–'],
-		['Parent', parent?.displayName ?? '–'],
+		['Started by', parent ? laneButton(parent) : '–'],
 		['Duration', formatDuration(lane.durationMs ?? ((lane.end ?? now) - (lane.start ?? now)))],
 		['Tokens', laneTokensText(lane)],
 		['Tool calls', `${stats.toolCalls} (${stats.failed} failed)`],
@@ -518,6 +605,11 @@ function laneDetails(lane, range, now) {
 		lane.description ? element('p', { text: lane.description }) : undefined,
 		lane.error ? element('p', { class: 'warnings', text: lane.error }) : undefined,
 		factList(facts),
+		state.view === 'map'
+			? element('button', { type: 'button', class: 'details-action', dataset: { key: `show-in-timeline:${lane.id}` }, text: 'Show in timeline', onclick: () => showInTimeline(lane.id) })
+			: undefined,
+		children.length ? element('h3', { text: `Subagents (${children.length})` }) : undefined,
+		children.length ? element('ul', { class: 'plain-list' }, children.map((child) => element('li', {}, [laneButton(child), element('span', { class: 'muted', text: ` · ${child.status}` })]))) : undefined,
 		element('h3', { text: `Skills (${skills.length})` }),
 		skills.length
 			? element('ul', { class: 'chips' }, skills.map((skill) => element('li', { class: 'badge', text: skill.name })))
@@ -617,15 +709,4 @@ function laneTokensText(lane) {
 
 function spanOf(lane) {
 	return lane.start !== undefined && lane.end !== undefined ? lane.end - lane.start : undefined;
-}
-
-function groupBy(items, keyOf) {
-	const groups = new Map();
-	for (const item of items) {
-		const key = keyOf(item);
-		const group = groups.get(key) ?? [];
-		group.push(item);
-		groups.set(key, group);
-	}
-	return groups;
 }

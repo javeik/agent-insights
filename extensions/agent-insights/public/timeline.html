@@ -17,8 +17,12 @@
 				<button id="refresh" class="icon-button" type="button" aria-label="Reload session history" title="Reload session history">↻</button>
 			</div>
 			<div class="header-row controls">
+				<div class="segmented view-switch" role="group" aria-label="View">
+					<button id="view-map" type="button" aria-pressed="true">Mind map</button>
+					<button id="view-timeline" type="button" aria-pressed="false">Timeline</button>
+				</div>
 				<label class="control grow">Turn <select id="turn"></select></label>
-				<div class="control" role="group" aria-label="Zoom">
+				<div class="control timeline-only" role="group" aria-label="Zoom">
 					<span aria-hidden="true">Zoom</span>
 					<span class="segmented">
 						<button id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -26,12 +30,21 @@
 						<button id="zoom-in" type="button" aria-label="Zoom in">+</button>
 					</span>
 				</div>
-				<label class="control"><input id="compress" type="checkbox" checked /> Compress idle gaps</label>
+				<label class="control timeline-only"><input id="compress" type="checkbox" checked /> Compress idle gaps</label>
 			</div>
 			<ul id="summary" class="stats" aria-label="Summary"></ul>
 		</header>
 		<main class="app-main">
-			<section class="timeline-panel" aria-labelledby="lanes-heading">
+			<section id="mindmap-panel" class="mindmap-panel" aria-labelledby="mindmap-heading">
+				<h2 id="mindmap-heading" class="visually-hidden">Agent mind map</h2>
+				<div id="mm-scroller" class="mm-scroller">
+					<div id="mm-canvas" class="mm-canvas">
+						<svg id="mm-links" class="mm-links" aria-hidden="true"></svg>
+						<ul id="mm-tree" class="mm-tree" aria-label="Agents"></ul>
+					</div>
+				</div>
+			</section>
+			<section id="timeline-panel" class="timeline-panel" aria-labelledby="lanes-heading" hidden>
 				<h2 id="lanes-heading" class="visually-hidden">Agent lanes</h2>
 				<div id="scroller" class="tl-scroller">
 					<div class="tl-grid">
