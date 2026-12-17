@@ -1,0 +1,122 @@
+{
+	"version": 1,
+	"initialization": "module",
+	"canvases": [
+		{
+			"id": "agent-insights-map",
+			"displayName": "Agent Map",
+			"description": "Maps a repository's custom agents and skills from .github/agents and .github/skills and how they reference each other.",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"workspacePath": {
+						"type": "string",
+						"description": "Absolute path of the repository to scan. Defaults to the session's working directory."
+					}
+				},
+				"additionalProperties": false
+			},
+			"actions": [
+				{
+					"name": "refresh",
+					"description": "Rescans the agent and skill files and returns node, edge and warning counts."
+				},
+				{
+					"name": "select_node",
+					"description": "Highlights an agent or skill in the map and returns its details with incoming and outgoing links.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "Agent or skill name, file slug or node id."
+							}
+						},
+						"required": [
+							"name"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		{
+			"id": "agent-insights-timeline",
+			"displayName": "Agent Timeline",
+			"description": "Shows the current session as live swimlanes per agent with tool calls, skills and subagent spawns.",
+			"actions": [
+				{
+					"name": "get_summary",
+					"description": "Returns per-agent lane statistics: status, model, duration, tokens, tool calls, failures and skills."
+				},
+				{
+					"name": "select_agent",
+					"description": "Highlights an agent lane in the timeline and returns its statistics.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "Agent name, display name, agent type or lane id."
+							}
+						},
+						"required": [
+							"name"
+						],
+						"additionalProperties": false
+					}
+				},
+				{
+					"name": "refresh",
+					"description": "Rebuilds the timeline from the full session history."
+				}
+			]
+		},
+		{
+			"id": "agent-insights-usage",
+			"displayName": "Tools & Usage",
+			"description": "Shows which tools each agent used grouped by access level, plus token usage, models and permission decisions for the current session.",
+			"actions": [
+				{
+					"name": "get_tool_access",
+					"description": "Returns tool calls grouped by access category with read-only or changing counts per tool. Never includes commands, paths or URLs.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"agent": {
+								"type": "string",
+								"description": "Optional agent name, display name, agent type or lane id to limit the result to."
+							}
+						},
+						"additionalProperties": false
+					}
+				},
+				{
+					"name": "get_usage",
+					"description": "Returns session totals, token usage and requests per model, per-agent tokens and tool-call counts, and permission decision counts."
+				},
+				{
+					"name": "select_agent",
+					"description": "Filters the canvas to one agent and returns its usage summary.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "Agent name, display name, agent type or lane id."
+							}
+						},
+						"required": [
+							"name"
+						],
+						"additionalProperties": false
+					}
+				},
+				{
+					"name": "refresh",
+					"description": "Rebuilds the view from the full session history."
+				}
+			]
+		}
+	]
+}

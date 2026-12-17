@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Agent map</title>
+		<link rel="stylesheet" href="/assets/common.css" />
+		<script type="module" src="/assets/map.js"></script>
+	</head>
+	<body>
+		<header class="toolbar">
+			<h1>Agent map</h1>
+			<p id="source" class="muted source"></p>
+			<span class="spacer"></span>
+			<p id="status" class="muted" role="status" aria-live="polite"></p>
+			<button id="rescan" type="button">Rescan</button>
+		</header>
+		<main class="layout map-layout">
+			<nav class="sidebar" aria-label="Agents and skills">
+				<label for="filter">Filter</label>
+				<input id="filter" type="search" autocomplete="off" />
+				<h2 id="agents-heading">Agents</h2>
+				<ul id="agent-list" class="node-list" aria-labelledby="agents-heading"></ul>
+				<h2 id="skills-heading">Skills</h2>
+				<ul id="skill-list" class="node-list" aria-labelledby="skills-heading"></ul>
+			</nav>
+			<section class="graph-panel" aria-labelledby="graph-heading">
+				<h2 id="graph-heading" class="visually-hidden">Relationship graph</h2>
+				<ul id="legend" class="legend" aria-label="Legend"></ul>
+				<div class="graph-scroll">
+					<svg id="graph" role="img" aria-labelledby="graph-title">
+						<title id="graph-title">Agent and skill relationship graph</title>
+					</svg>
+				</div>
+				<ul id="warnings" class="warnings plain-list" aria-label="Warnings"></ul>
+			</section>
+			<aside id="details-panel" class="details details-panel" aria-labelledby="details-heading" data-empty>
+				<div class="details-head">
+					<h2 id="details-heading">Details</h2>
+					<button id="details-close" class="icon-button details-close" type="button" aria-label="Close details" hidden>✕</button>
+				</div>
+				<div id="details"></div>
+			</aside>
+		</main>
+	</body>
+</html>

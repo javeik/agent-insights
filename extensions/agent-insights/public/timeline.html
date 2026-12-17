@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Agent timeline</title>
+		<link rel="stylesheet" href="/assets/common.css" />
+		<link rel="stylesheet" href="/assets/timeline.css" />
+		<script type="module" src="/assets/timeline.js"></script>
+	</head>
+	<body class="app">
+		<header class="app-header">
+			<div class="header-row">
+				<h1>Agent timeline</h1>
+				<span id="live" class="live-pill">Idle</span>
+				<p id="status" class="status" role="status" aria-live="polite"></p>
+				<button id="refresh" class="icon-button" type="button" aria-label="Reload session history" title="Reload session history">↻</button>
+			</div>
+			<div class="header-row controls">
+				<label class="control grow">Turn <select id="turn"></select></label>
+				<div class="control" role="group" aria-label="Zoom">
+					<span aria-hidden="true">Zoom</span>
+					<span class="segmented">
+						<button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+						<button id="zoom-fit" type="button" aria-label="Fit to width">Fit</button>
+						<button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+					</span>
+				</div>
+				<label class="control"><input id="compress" type="checkbox" checked /> Compress idle gaps</label>
+			</div>
+			<ul id="summary" class="stats" aria-label="Summary"></ul>
+		</header>
+		<main class="app-main">
+			<section class="timeline-panel" aria-labelledby="lanes-heading">
+				<h2 id="lanes-heading" class="visually-hidden">Agent lanes</h2>
+				<div id="scroller" class="tl-scroller">
+					<div class="tl-grid">
+						<div class="tl-corner">Agents</div>
+						<svg id="axis" class="tl-axis" aria-hidden="true"></svg>
+						<div id="lane-labels" class="tl-labels"></div>
+						<svg id="tracks" class="tl-tracks" role="img" aria-labelledby="tracks-title">
+							<title id="tracks-title">Timeline of agent activity</title>
+						</svg>
+					</div>
+				</div>
+				<ul class="legend tl-legend" aria-label="Legend">
+					<li><span class="swatch call-ok"></span>Tool call</li>
+					<li><span class="swatch call-failed"></span>Failed</li>
+					<li><span class="swatch call-running"></span>Running</li>
+					<li><span class="swatch call-spawn"></span>Started a subagent</li>
+					<li><span class="swatch skill"></span>Skill</li>
+					<li><span class="swatch turn"></span>User turn</li>
+					<li><span class="swatch gap"></span>Idle gap</li>
+				</ul>
+			</section>
+			<aside id="details-panel" class="details-panel" aria-labelledby="details-heading" data-empty>
+				<div class="details-head">
+					<h2 id="details-heading">Details</h2>
+					<button id="details-close" class="icon-button details-close" type="button" aria-label="Close details" hidden>✕</button>
+				</div>
+				<div id="details"></div>
+			</aside>
+		</main>
+	</body>
+</html>

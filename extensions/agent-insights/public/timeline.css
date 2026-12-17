@@ -1,0 +1,301 @@
+.timeline-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.tl-scroller {
+	--label-width: clamp(132px, 26vw, 240px);
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.tl-grid {
+	display: grid;
+	grid-template-columns: var(--label-width) auto;
+	width: max-content;
+	min-width: 100%;
+}
+
+.tl-corner,
+.tl-axis {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: var(--bg);
+	border-bottom: 1px solid var(--border);
+}
+
+.tl-corner {
+	left: 0;
+	z-index: 4;
+	display: flex;
+	align-items: flex-end;
+	padding: 0 0.6rem 0.3rem;
+	font-size: 0.7rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--muted);
+	border-right: 1px solid var(--border);
+}
+
+.tl-axis {
+	display: block;
+}
+
+.tl-labels {
+	position: sticky;
+	left: 0;
+	z-index: 2;
+	background: var(--bg);
+	border-right: 1px solid var(--border);
+}
+
+.tl-tracks {
+	display: block;
+}
+
+.lane-label {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.1rem;
+	width: 100%;
+	text-align: left;
+	border: none;
+	border-bottom: 1px solid var(--grid);
+	border-radius: 0;
+	background: var(--bg);
+	padding: 0.2rem 0.6rem;
+	overflow: hidden;
+}
+
+.lane-label.alt {
+	background: linear-gradient(var(--zebra), var(--zebra)), var(--bg);
+}
+
+.lane-label:hover {
+	background: var(--surface);
+}
+
+.lane-label[aria-pressed='true'] {
+	background: var(--surface);
+	box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.lane-title {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-weight: 600;
+	font-size: 0.85rem;
+	min-width: 0;
+}
+
+.lane-title .name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lane-title .depth {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.lane-meta {
+	font-size: 0.72rem;
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lane-row {
+	fill: transparent;
+}
+
+.lane-row.alt {
+	fill: var(--zebra);
+}
+
+.lane-row.selected {
+	fill: var(--surface);
+}
+
+.lane-divider {
+	stroke: var(--grid);
+}
+
+.grid-line {
+	stroke: var(--grid);
+}
+
+.lane-span {
+	fill: var(--span);
+	stroke: var(--spawn);
+	stroke-opacity: 0.35;
+}
+
+.lane-span.status-failed {
+	fill: var(--span-failed);
+	stroke: var(--fail);
+}
+
+.call {
+	cursor: pointer;
+}
+
+.call.status-ok {
+	fill: var(--ok);
+}
+
+.call.status-failed {
+	fill: var(--fail);
+}
+
+.call.status-running {
+	fill: var(--run);
+	animation: pulse 1.4s ease-in-out infinite;
+}
+
+.call.status-unfinished {
+	fill: var(--mention);
+}
+
+.call.spawn {
+	fill: var(--spawn);
+}
+
+.call:hover {
+	filter: brightness(1.15);
+}
+
+.call.selected {
+	stroke: var(--text);
+	stroke-width: 2;
+}
+
+.call-label {
+	fill: var(--bar-text);
+	font-size: 10px;
+	font-weight: 600;
+	pointer-events: none;
+}
+
+.skill-marker {
+	fill: var(--skill);
+	stroke: var(--bg);
+	stroke-width: 1;
+}
+
+.spawn-link {
+	stroke: var(--spawn);
+	stroke-width: 1.2;
+	stroke-dasharray: 3 3;
+	opacity: 0.7;
+}
+
+.turn-line {
+	stroke: var(--accent);
+	stroke-width: 1;
+	stroke-dasharray: 4 4;
+	opacity: 0.45;
+}
+
+.axis-text {
+	fill: var(--muted);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+}
+
+.axis-tick {
+	stroke: var(--border);
+}
+
+.turn-pill rect {
+	fill: var(--accent);
+}
+
+.turn-pill text {
+	fill: var(--bg);
+	font-size: 9.5px;
+	font-weight: 700;
+}
+
+.gap-marker {
+	fill: url(#gap-pattern);
+	opacity: 0.55;
+}
+
+.gap-pattern-line {
+	stroke: var(--border);
+	stroke-width: 1;
+}
+
+.empty-text {
+	fill: var(--muted);
+	font-size: 12px;
+}
+
+.tl-legend {
+	padding: 0.35rem 0.75rem;
+	border-top: 1px solid var(--border);
+	background: var(--surface);
+	gap: 0.25rem 0.9rem;
+}
+
+.swatch {
+	display: inline-block;
+	width: 14px;
+	height: 8px;
+	border-radius: 2px;
+}
+
+.swatch.call-ok {
+	background: var(--ok);
+}
+
+.swatch.call-failed {
+	background: var(--fail);
+}
+
+.swatch.call-running {
+	background: var(--run);
+}
+
+.swatch.call-spawn {
+	background: var(--spawn);
+}
+
+.swatch.skill {
+	width: 8px;
+	height: 8px;
+	transform: rotate(45deg);
+	background: var(--skill);
+}
+
+.swatch.turn {
+	width: 2px;
+	height: 12px;
+	background: var(--accent);
+}
+
+.swatch.gap {
+	background: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px);
+	border: 1px solid var(--border);
+}
+
+@media (max-width: 560px) {
+	.tl-legend {
+		display: none;
+	}
+
+	.lane-label {
+		padding: 0.2rem 0.45rem;
+	}
+}
