@@ -1,5 +1,5 @@
 import { CanvasError } from '@github/copilot-sdk/extension';
-import { filterCalls, groupByAccess, isActiveAgent, summarizeAgents, summarizeModels } from '../public/usageModel.mjs';
+import { COST_BASIS, creditsToEur, filterCalls, groupByAccess, isActiveAgent, summarizeAgents, summarizeModels } from '../public/usageModel.mjs';
 import { applyEvent, createTimeline, findLanes, snapshotTimeline, summarizeLanes } from './timeline.mjs';
 
 const PUBLISH_DELAY_MS = 250;
@@ -185,7 +185,8 @@ export function createUsageCanvas(server) {
 					permissions[key] = (permissions[key] ?? 0) + 1;
 				}
 				return {
-					totals: data.usage.totals,
+					totals: { ...data.usage.totals, estimatedCostEur: creditsToEur(data.usage.totals.aiCredits) },
+					costBasis: COST_BASIS,
 					models: summarizeModels(data, data.calls),
 					agents: summarizeAgents(data, data.calls)
 						.filter(isActiveAgent)

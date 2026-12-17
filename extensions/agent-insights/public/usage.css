@@ -128,8 +128,17 @@
 }
 
 .card-head .count {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0 0.5rem;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.card-head .cost {
+	color: var(--accent);
 }
 
 .card-sub {

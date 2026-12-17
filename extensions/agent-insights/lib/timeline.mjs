@@ -15,6 +15,8 @@ export function createTimeline() {
 		permissions: new Map(),
 		checkpointModels: new Map(),
 		liveModels: new Map(),
+		agentCredits: new Map(),
+		liveTotalCredits: 0,
 		totals: { premiumRequests: undefined, aiCredits: undefined, apiDurationMs: undefined, linesAdded: undefined, linesRemoved: undefined, filesModified: undefined },
 		seenEventIds: new Set(),
 		firstTime: undefined,
@@ -218,11 +220,19 @@ export function snapshotUsage(timeline) {
 			merged[key] += usage[key];
 		}
 		merged.premiumCost = (merged.premiumCost ?? 0) + (usage.premiumCost ?? 0);
+		if (usage.aiCredits) {
+			merged.aiCredits = (merged.aiCredits ?? 0) + usage.aiCredits;
+		}
 		models.set(model, merged);
+	}
+	const totals = { ...timeline.totals };
+	if (totals.aiCredits !== undefined || timeline.liveTotalCredits > 0) {
+		totals.aiCredits = (totals.aiCredits ?? 0) + timeline.liveTotalCredits;
 	}
 	return {
 		models: [...models.values()],
-		totals: { ...timeline.totals },
+		totals,
+		agentCredits: Object.fromEntries(timeline.agentCredits),
 		permissions: [...timeline.permissions.values()].sort((left, right) => (left.time ?? 0) - (right.time ?? 0)),
 	};
 }
@@ -284,6 +294,10 @@ function applyUsage(timeline, lane, data) {
 		lane.usage[key] += value;
 	}
 	live.premiumCost += typeof data.cost === 'number' ? data.cost : 0;
+	const credits = typeof data.copilotUsage?.totalNanoAiu === 'number' ? data.copilotUsage.totalNanoAiu / NANO_AIU_PER_CREDIT : 0;
+	live.aiCredits = (live.aiCredits ?? 0) + credits;
+	lane.liveCredits = (lane.liveCredits ?? 0) + credits;
+	timeline.liveTotalCredits += credits;
 	lane.usage.totalTokens = totalTokens(lane.usage);
 	if (!lane.usage.models.includes(model)) {
 		lane.usage.models.push(model);
@@ -296,10 +310,22 @@ function applyCheckpoint(timeline, data) {
 	if (typeof data.totalPremiumRequests === 'number') {
 		timeline.totals.premiumRequests = data.totalPremiumRequests;
 	}
+	// Each checkpoint already includes every model call made before it, so live counters restart from zero.
 	if (typeof data.totalNanoAiu === 'number') {
 		timeline.totals.aiCredits = data.totalNanoAiu / NANO_AIU_PER_CREDIT;
+		timeline.liveTotalCredits = 0;
 	}
 	const accounting = data.accountingSnapshot;
+	if (accounting?.agentMetrics && typeof accounting.agentMetrics === 'object') {
+		timeline.agentCredits = new Map(
+			Object.entries(accounting.agentMetrics)
+				.filter(([, metric]) => typeof metric?.totalNanoAiu === 'number')
+				.map(([key, metric]) => [key, metric.totalNanoAiu / NANO_AIU_PER_CREDIT]),
+		);
+		for (const lane of timeline.lanes.values()) {
+			lane.liveCredits = 0;
+		}
+	}
 	if (accounting) {
 		timeline.totals.apiDurationMs = accounting.totalApiDurationMs ?? timeline.totals.apiDurationMs;
 		timeline.totals.linesAdded = accounting.codeChanges?.linesAdded ?? timeline.totals.linesAdded;
@@ -399,6 +425,7 @@ function newLane(laneId, time) {
 		durationMs: undefined,
 		spawnCallId: undefined,
 		usage: undefined,
+		liveCredits: 0,
 	};
 }
 

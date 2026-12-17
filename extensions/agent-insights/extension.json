@@ -93,7 +93,7 @@
 				},
 				{
 					"name": "get_usage",
-					"description": "Returns session totals, token usage and requests per model, per-agent tokens and tool-call counts, and permission decision counts."
+					"description": "Returns session totals, token usage, requests and estimated EUR cost per model, per-agent tokens, cost and tool-call counts, and permission decision counts."
 				},
 				{
 					"name": "select_agent",

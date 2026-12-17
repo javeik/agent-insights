@@ -17,7 +17,7 @@ import {
 } from './shared.js';
 import { drawMindMapLinks, renderMindMap } from './mindMap.js';
 import { buildTimeScale, packRows, tickStep } from './timeScale.js';
-import { callOutcome, categoryLabel, classifyCall, MODE_LABELS } from './usageModel.mjs';
+import { callOutcome, categoryLabel, classifyCall, COST_BASIS, creditsToEur, formatEur, laneCosts, MODE_LABELS } from './usageModel.mjs';
 
 const AXIS_HEIGHT = 34;
 const ROW_HEIGHT = 18;
@@ -271,6 +271,7 @@ function renderView() {
 			skills,
 			turns,
 			now,
+			costs: laneCosts(data),
 			selectedId: state.selected?.type === 'lane' ? state.selected.id : undefined,
 			callStatus,
 			onSelect: (laneId) => select({ type: 'lane', id: laneId }),
@@ -598,6 +599,7 @@ function laneDetails(lane, range, now) {
 		['Started by', parent ? laneButton(parent) : '–'],
 		['Duration', formatDuration(lane.durationMs ?? ((lane.end ?? now) - (lane.start ?? now)))],
 		['Tokens', laneTokensText(lane)],
+		['Est. cost', laneCostText(lane)],
 		['Tool calls', `${stats.toolCalls} (${stats.failed} failed)`],
 	];
 	return [
@@ -698,6 +700,15 @@ function callStatus(call) {
 
 function callLabel(call) {
 	return call.title ? `${call.toolName}: ${call.title}` : call.toolName;
+}
+
+function laneCostText(lane) {
+	const cost = laneCosts(state.data).get(lane.id);
+	if (!cost) {
+		return '–';
+	}
+	const note = { reported: 'from session accounting', live: 'live since this view opened', estimated: 'estimated from tokens' }[cost.source];
+	return element('span', { title: COST_BASIS }, [`${formatEur(creditsToEur(cost.credits), { approximate: cost.source !== 'reported' })} `, element('span', { class: 'muted', text: `(${note})` })]);
 }
 
 function laneTokensText(lane) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { applyEvent, createTimeline, snapshotTimeline } from '../lib/timeline.mjs';
-import { classifyCall, describeToolStart, groupByAccess, redactSecrets, redactValue, summarizeModels } from '../public/usageModel.mjs';
+import { classifyCall, creditsToEur, describeToolStart, formatEur, groupByAccess, laneCosts, redactSecrets, redactValue, summarizeModels } from '../public/usageModel.mjs';
 
 const at = (seconds) => new Date(Date.UTC(2026, 0, 1, 12, 0, seconds)).toISOString();
 let nextId = 0;
@@ -118,5 +118,37 @@ describe('usage reducer', () => {
 		assert.doesNotMatch(snapshot.calls[0].argumentsPreview, /hunter2/);
 		assert.doesNotMatch(snapshot.calls[0].resources[0].value, /hunter2/);
 		assert.equal(snapshot.calls[0].turn, 1);
+	});
+});
+
+describe('cost estimate', () => {
+	it('converts AI credits to EUR and attributes cost per agent from accounting, live calls and token estimates', () => {
+		const timeline = createTimeline();
+		applyEvent(timeline, event('tool.execution_start', 0, { toolCallId: 'spawn-1', toolName: 'task' }));
+		applyEvent(timeline, event('subagent.started', 1, { toolCallId: 'spawn-1', agentName: 'explore', model: 'model-a' }, 'sub-1'));
+		applyEvent(timeline, event('subagent.completed', 2, { toolCallId: 'spawn-1', agentName: 'explore', model: 'model-a', totalTokens: 1000 }, 'sub-1'));
+		applyEvent(timeline, event('subagent.started', 3, { toolCallId: 'spawn-2', agentName: 'explore', model: 'model-a' }, 'sub-2'));
+		applyEvent(timeline, event('subagent.completed', 4, { toolCallId: 'spawn-2', agentName: 'explore', model: 'model-a', totalTokens: 500 }, 'sub-2'));
+		applyEvent(
+			timeline,
+			event('session.usage_checkpoint', 5, {
+				totalNanoAiu: 100e9,
+				accountingSnapshot: { agentMetrics: { main: { totalNanoAiu: 60e9 }, 'spawn-1': { totalNanoAiu: 30e9 } } },
+				providerModelMetrics: [{ modelId: 'model-a', metrics: { requests: { count: 1 }, totalNanoAiu: 90e9, usage: { inputTokens: 9000, outputTokens: 1000 } } }],
+			}),
+		);
+		applyEvent(timeline, event('assistant.usage', 6, { model: 'model-a', inputTokens: 10, outputTokens: 1, copilotUsage: { totalNanoAiu: 2e9 } }));
+
+		const snapshot = snapshotTimeline(timeline);
+		const costs = laneCosts(snapshot);
+		assert.equal(snapshot.usage.totals.aiCredits, 102);
+		assert.deepEqual(costs.get('main'), { credits: 62, source: 'reported' });
+		assert.deepEqual(costs.get('sub-1'), { credits: 30, source: 'reported' });
+		// 500 tokens at model-a's observed rate: (90 checkpoint + 2 live credits) / (10,000 + 11 tokens).
+		assert.equal(costs.get('sub-2').source, 'estimated');
+		assert.equal(costs.get('sub-2').credits.toFixed(3), ((92 / 10011) * 500).toFixed(3));
+		assert.equal(creditsToEur(107.04), 1);
+		assert.equal(formatEur(1.234, { approximate: true }), '≈ €1.23');
+		assert.equal(formatEur(0.004), '< €0.01');
 	});
 });

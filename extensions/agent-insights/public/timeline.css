@@ -495,6 +495,12 @@
 	background: var(--bg);
 }
 
+.mm-stat.cost {
+	color: var(--accent);
+	border-color: var(--accent);
+	font-weight: 600;
+}
+
 .mm-stat.alert {
 	color: var(--fail);
 	border-color: var(--fail);

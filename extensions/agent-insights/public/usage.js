@@ -18,7 +18,10 @@ import {
 	callResources,
 	categoryLabel,
 	classifyCall,
+	COST_BASIS,
+	creditsToEur,
 	filterCalls,
+	formatEur,
 	groupByAccess,
 	isActiveAgent,
 	MODE_LABELS,
@@ -69,6 +72,7 @@ const details = createDetailsPanel({
 	},
 });
 
+document.getElementById('cost-basis').textContent = COST_BASIS;
 ui.logCategory.replaceChildren(
 	element('option', { value: '', text: 'Any' }),
 	...ACCESS_CATEGORIES.map((category) => element('option', { value: category.id, text: category.label })),
@@ -201,7 +205,7 @@ function renderTotals(data, calls) {
 		metric(formatNumber(sum('outputTokens')), 'output tokens (session)'),
 		metric(formatNumber(sum('cacheReadTokens')), 'cached input (session)'),
 		premium !== undefined ? metric(formatNumber(premium), 'premium requests (session)') : undefined,
-		totals.aiCredits !== undefined ? metric(totals.aiCredits.toFixed(2), 'AI credits (session)') : undefined,
+		totals.aiCredits !== undefined ? metric(formatEur(creditsToEur(totals.aiCredits), { approximate: true }), `est. cost (session) · ${formatNumber(Math.round(totals.aiCredits))} AI credits`) : undefined,
 		totals.linesAdded !== undefined ? metric(`+${formatNumber(totals.linesAdded)} / −${formatNumber(totals.linesRemoved ?? 0)}`, 'lines changed (session)') : undefined,
 		totals.apiDurationMs !== undefined ? metric(formatDuration(totals.apiDurationMs), 'model time (session)') : undefined,
 	];
@@ -298,13 +302,16 @@ function modelCard(model) {
 		model.requests ? pluralize(model.requests, 'request') : undefined,
 		pluralize(model.toolCalls, 'tool call'),
 		model.premiumCost ? `${formatNumber(model.premiumCost)} premium` : undefined,
-		model.aiCredits !== undefined ? `${model.aiCredits.toFixed(2)} AI credits` : undefined,
+		model.aiCredits !== undefined ? `${formatNumber(Math.round(model.aiCredits))} AI credits` : undefined,
 		model.reasoningTokens ? `${formatNumber(model.reasoningTokens)} reasoning tokens` : undefined,
 	].filter(Boolean);
 	return element('article', { class: 'card' }, [
 		element('div', { class: 'card-head' }, [
 			element('h3', { title: model.model, text: model.displayName }),
-			element('span', { class: 'count', title: 'Input + output tokens', text: total ? formatNumber((model.inputTokens ?? 0) + output) : '–' }),
+			element('span', { class: 'count' }, [
+				element('span', { title: 'Input + output tokens', text: total ? `${formatNumber((model.inputTokens ?? 0) + output)} tokens` : '–' }),
+				model.costEur !== undefined ? element('span', { class: 'cost', title: `Estimated: ${COST_BASIS}`, text: formatEur(model.costEur, { approximate: true }) }) : undefined,
+			]),
 		]),
 		element('p', { class: 'card-sub', text: facts.join(' · ') }),
 		total
@@ -343,6 +350,7 @@ function renderAgents(data, calls) {
 				element('th', { scope: 'col', class: 'num', text: 'Changing' }),
 				element('th', { scope: 'col', class: 'num', text: 'Failed' }),
 				element('th', { scope: 'col', class: 'num', text: 'Tokens' }),
+				element('th', { scope: 'col', class: 'num', title: COST_BASIS, text: 'Est. cost' }),
 			]),
 		]),
 		element(
@@ -368,6 +376,7 @@ function renderAgents(data, calls) {
 					element('td', { class: 'num', text: formatNumber(agent.changingCalls) }),
 					element('td', { class: 'num', text: formatNumber(agent.failedCalls) }),
 					element('td', { class: 'num', title: agent.tokensSource === 'live' ? 'Counted live since this view opened' : undefined, text: agentTokensText(agent) }),
+					element('td', { class: 'num', title: costTitle(agent.costSource), text: formatEur(agent.costEur, { approximate: agent.costSource !== 'reported' }) }),
 				]),
 			),
 		),
@@ -552,6 +561,15 @@ function select(selection) {
 	state.selected = selection;
 	state.focusDetails = true;
 	render();
+}
+
+function costTitle(source) {
+	const how = {
+		reported: 'From the session usage accounting',
+		live: 'From model calls seen since this view opened',
+		estimated: "Estimated from tokens and the model's observed cost per token",
+	}[source];
+	return how ? `${how}. ${COST_BASIS}` : undefined;
 }
 
 function agentTokensText(agent) {

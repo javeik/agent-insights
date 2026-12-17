@@ -1,4 +1,5 @@
 import { element, formatClock, formatDuration, formatNumber, groupBy, pluralize, svgElement } from './shared.js';
+import { creditsToEur, formatEur } from './usageModel.mjs';
 
 const SPARK_WIDTH = 200;
 const SPARK_HEIGHT = 8;
@@ -6,7 +7,7 @@ const MIN_TICK_WIDTH = 1.5;
 const STACK_TURN_RADIUS = 10;
 const TRUNK_OFFSET = 28;
 
-export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now, selectedId, callStatus, onSelect }) {
+export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now, costs, selectedId, callStatus, onSelect }) {
 	const callsByLane = groupBy(calls, (call) => call.laneId);
 	const skillsByLane = groupBy(skills, (skill) => skill.laneId);
 	const children = agentChildren(lanes, allLanes);
@@ -19,6 +20,7 @@ export function renderMindMap({ tree, lanes, allLanes, calls, skills, turns, now
 			calls: callsByLane.get(lane.id) ?? [],
 			skills: skillsByLane.get(lane.id) ?? [],
 			subagents: kids.length,
+			cost: costs?.get(lane.id),
 			turns,
 			now,
 			selected: lane.id === selectedId,
@@ -53,7 +55,7 @@ export function agentChildren(lanes, allLanes = lanes) {
 	);
 }
 
-function agentCard({ lane, parentId, calls, skills, subagents, turns, now, selected, callStatus, onSelect }) {
+function agentCard({ lane, parentId, calls, skills, subagents, cost, turns, now, selected, callStatus, onSelect }) {
 	const isRoot = lane.id === 'main';
 	const { start, end } = cardSpan(lane, calls, turns, now);
 	const failed = calls.filter((call) => call.success === false).length;
@@ -64,6 +66,7 @@ function agentCard({ lane, parentId, calls, skills, subagents, turns, now, selec
 		pluralize(calls.length, 'call'),
 		failed ? [pluralize(failed, 'failure'), 'alert'] : undefined,
 		tokens ? `${formatNumber(tokens)} tokens` : undefined,
+		cost ? [formatEur(creditsToEur(cost.credits), { approximate: cost.source !== 'reported' }), 'cost'] : undefined,
 		skills.length ? pluralize(skills.length, 'skill') : undefined,
 		subagents ? pluralize(subagents, 'subagent') : undefined,
 	].filter(Boolean);

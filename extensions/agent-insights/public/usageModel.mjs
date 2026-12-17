@@ -25,6 +25,26 @@ export const RESOURCE_KINDS = {
 
 export const MODE_LABELS = { read: 'Read-only', change: 'Can change things' };
 
+// GitHub bills AI credits in USD; the EUR figure is a list-price estimate, not the amount on an invoice.
+export const PRICING = { usdPerAiCredit: 0.01, usdPerEur: 1.0704, rateSource: 'ECB reference rate, 16 Dec 2026' };
+
+export function creditsToEur(credits) {
+	return credits === undefined || credits === null ? undefined : (credits * PRICING.usdPerAiCredit) / PRICING.usdPerEur;
+}
+
+export function formatEur(eur, { approximate = false } = {}) {
+	if (eur === undefined || eur === null || Number.isNaN(eur)) {
+		return '–';
+	}
+	const prefix = approximate ? '≈ ' : '';
+	if (eur > 0 && eur < 0.01) {
+		return `${prefix}< €0.01`;
+	}
+	return `${prefix}€${eur.toFixed(eur >= 1000 ? 0 : 2)}`;
+}
+
+export const COST_BASIS = `$${PRICING.usdPerAiCredit} per GitHub AI credit, 1 € = ${PRICING.usdPerEur} $ (${PRICING.rateSource})`;
+
 const CATEGORY_BY_ID = new Map(ACCESS_CATEGORIES.map((category) => [category.id, category]));
 
 export function categoryLabel(categoryId) {
@@ -191,6 +211,7 @@ export function groupByAccess(calls) {
 }
 
 export function summarizeAgents(snapshot, calls) {
+	const costs = laneCosts(snapshot);
 	return snapshot.lanes
 		.map((lane) => {
 			const laneCalls = calls.filter((call) => call.laneId === lane.id);
@@ -206,6 +227,9 @@ export function summarizeAgents(snapshot, calls) {
 				failedCalls: laneCalls.filter((call) => call.success === false).length,
 				tokens: lane.totalTokens ?? lane.usage?.totalTokens,
 				tokensSource: laneTokenSource(lane),
+				aiCredits: costs.get(lane.id)?.credits,
+				costSource: costs.get(lane.id)?.source,
+				costEur: creditsToEur(costs.get(lane.id)?.credits),
 				usage: lane.usage,
 			};
 		});
@@ -251,9 +275,43 @@ export function summarizeModels(snapshot, calls) {
 				agents: [...agents].map((laneId) => laneNames.get(laneId) ?? laneId),
 				...emptyUsage(),
 				...usage,
+				costEur: creditsToEur(usage?.aiCredits),
 			};
 		})
 		.sort((left, right) => totalTokens(right) - totalTokens(left) || right.toolCalls - left.toolCalls);
+}
+
+// Prefers the runtime's per-agent accounting, then live call costs, then tokens × the model's observed credits per token.
+export function laneCosts(snapshot) {
+	const { agentCredits = {}, models = [], totals = {} } = snapshot.usage ?? {};
+	const creditsPerToken = new Map(
+		models.filter((model) => model.aiCredits && totalTokens(model)).map((model) => [model.model, model.aiCredits / totalTokens(model)]),
+	);
+	const costs = new Map();
+	for (const lane of snapshot.lanes) {
+		const reported = agentCredits[lane.id] ?? (lane.spawnCallId ? agentCredits[lane.spawnCallId] : undefined) ?? (lane.id === 'main' ? agentCredits.main : undefined);
+		const live = lane.liveCredits ?? 0;
+		if (reported !== undefined) {
+			costs.set(lane.id, { credits: reported + live, source: 'reported' });
+		} else if (live > 0 && lane.id !== 'main') {
+			costs.set(lane.id, { credits: live, source: 'live' });
+		} else if (lane.id !== 'main') {
+			const tokens = lane.totalTokens ?? lane.usage?.totalTokens;
+			const rate = creditsPerToken.get(lane.model);
+			if (tokens && rate) {
+				costs.set(lane.id, { credits: tokens * rate, source: 'estimated' });
+			}
+		}
+	}
+	if (!costs.has('main') && totals.aiCredits !== undefined) {
+		const others = [...costs.values()].reduce((sum, cost) => sum + cost.credits, 0);
+		costs.set('main', { credits: Math.max(0, totals.aiCredits - others), source: 'estimated' });
+	}
+	const mainLive = snapshot.lanes.find((lane) => lane.id === 'main')?.liveCredits ?? 0;
+	if (!costs.has('main') && mainLive > 0) {
+		costs.set('main', { credits: mainLive, source: 'live' });
+	}
+	return costs;
 }
 
 export function emptyUsage() {

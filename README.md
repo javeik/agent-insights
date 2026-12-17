@@ -20,6 +20,12 @@ Each tool call gets a category from its tool name or MCP server, and a mode:
 
 Shell calls also list the paths the runtime reported they could touch.
 
+### Estimated cost
+
+Costs are shown in euros next to token figures on the mind-map cards, agent details, model cards, the agents table and the overview. They are list-price estimates: the session reports usage in GitHub AI credits (nano-AI units), converted at $0.01 per AI credit and 1 € = 1.0704 $ (ECB reference rate, 16 Dec 2026). Your actual bill depends on the credits included in your Copilot plan. Change `PRICING` in `public/usageModel.mjs` to update the rate.
+
+Per-agent cost comes from the session's usage accounting when available, then from live model calls, and otherwise is estimated from the agent's tokens and the model's observed cost per token (shown with `≈`). The main agent's estimate is the session total minus its subagents.
+
 ### Where token figures come from
 
 Per-model totals come from the session's usage checkpoints, plus live model calls since the last checkpoint. Subagent totals come from their completion events. Live per-model-call figures are not stored in session history, so a main-agent token figure appears only for activity seen while the canvas was open (marked `*`).
